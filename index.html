@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BINGO Seminar 2025</title>
+    <style>
+        /* CSS STYLES */
+        :root {
+            --bg-color: #0d1a4e; /* Dark Blue */
+            --header-color: #f0e68c; /* Light Gold/Khaki */
+            --square-bg: #1c2b62; /* Slightly Lighter Blue */
+            --text-color: #ffffff;
+            --marked-color: #f0e68c; /* Light Gold */
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: var(--header-color);
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            font-size: 1.2em;
+            color: #ccc;
+            margin-bottom: 20px;
+        }
+
+        .bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 400px; /* Max width for mobile view */
+            margin: 20px 0;
+        }
+
+        .bingo-square {
+            background-color: var(--square-bg);
+            border: 2px solid var(--header-color);
+            border-radius: 8px;
+            padding: 10px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.85em;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.4);
+        }
+
+        .bingo-square:hover {
+            transform: scale(1.02);
+            opacity: 0.9;
+        }
+
+        .bingo-square.marked {
+            background-color: var(--marked-color);
+            color: var(--bg-color); /* Dark text on gold background */
+            font-weight: bold;
+            text-decoration: line-through;
+            border-color: var(--bg-color);
+        }
+
+        .bingo-square.free-space {
+            background-color: var(--header-color);
+            color: var(--bg-color);
+            font-weight: bold;
+        }
+
+        #message {
+            margin-top: 20px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #ff4500; /* Bright color for BINGO! */
+            min-height: 1.5em;
+        }
+
+        .instructions {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            max-width: 400px;
+            margin-bottom: 20px;
+        }
+
+        .instructions p {
+            margin: 5px 0;
+        }
+
+        .instructions ul {
+            text-align: left;
+            margin-top: 5px;
+            padding-left: 20px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 450px) {
+            .bingo-square {
+                font-size: 0.75em;
+                height: 70px;
+                padding: 5px;
+            }
+            h1 { font-size: 2em; }
+            h2 { font-size: 1em; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>BINGO Seminar 2025</h1>
+    <h2>Tap a square when you complete the task!</h2>
+
+    <div class="instructions">
+        <p><strong>Goal:</strong> Get four marked squares in a row (horizontal, vertical, or diagonal).</p>
+        <p><strong>Instructions:</strong></p>
+        <ul>
+            <li>Tap a square to mark it as complete.</li>
+            <li>Tap it again to unmark it.</li>
+        </ul>
+    </div>
+
+    <div class="bingo-grid" id="bingoGrid">
+        </div>
+
+    <div id="message"></div>
+
+    <script>
+        // JAVASCRIPT LOGIC
+
+        // 1. Define the tasks from your image
+        const tasks = [
+            "Jumping jacks x3",
+            "Pic w/ DIME! booth",
+            "PR Interview",
+            "Follow TikTok YVIS",
+            "Follow IG \"DIME!\"",
+            "Win rock paper scissors",
+            "IG \"Add yours\" Story",
+            "Wearing jewelry",
+            "Like IG Post of BBAKU Seminar",
+            "Like & Repost IG Post of YVIS x Seminar",
+            "Registered guest",
+            "Have DIME! app",
+            "Post IG story with backdrop",
+            "Like Repost IG Post of DIME! x Seminar",
+            "Follow TikTok Seminar",
+            "Follow IG YVIS"
+        ];
+
+        const gridContainer = document.getElementById('bingoGrid');
+        const messageDisplay = document.getElementById('message');
+        let cardState = JSON.parse(localStorage.getItem('seminarBingoState')) || {}; // Load state
+
+        // 2. Function to check for a win
+        function checkWin(state) {
+            const size = 4;
+            const markedIndices = Object.keys(state).filter(key => state[key]).map(Number);
+
+            // Winning lines (all possible rows, columns, and diagonals)
+            const winConditions = [];
+
+            // Rows
+            for (let i = 0; i < size; i++) {
+                winConditions.push([i*size, i*size + 1, i*size + 2, i*size + 3]);
+            }
+            // Columns
+            for (let i = 0; i < size; i++) {
+                winConditions.push([i, i + size, i + 2*size, i + 3*size]);
+            }
+            // Diagonals
+            winConditions.push([0, 5, 10, 15]); // Top-left to bottom-right
+            winConditions.push([3, 6, 9, 12]); // Top-right to bottom-left
+
+            for (const condition of winConditions) {
+                if (condition.every(index => markedIndices.includes(index))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 3. Function to handle a square click
+        function handleSquareClick(event) {
+            const square = event.currentTarget;
+            const index = parseInt(square.dataset.index);
+
+            // Toggle the 'marked' class and update the state
+            const isMarked = square.classList.toggle('marked');
+            cardState[index] = isMarked;
+
+            // Save the state to local storage to remember progress
+            localStorage.setItem('seminarBingoState', JSON.stringify(cardState));
+
+            // Check for BINGO!
+            if (checkWin(cardState)) {
+                messageDisplay.textContent = "BINGO! Find an organizer to claim your prize!";
+            } else {
+                messageDisplay.textContent = "";
+            }
+        }
+
+        // 4. Function to draw and render the grid
+        function renderBingoGrid() {
+            gridContainer.innerHTML = '';
+            
+            tasks.forEach((task, index) => {
+                const square = document.createElement('div');
+                square.classList.add('bingo-square');
+                square.dataset.index = index;
+                square.textContent = task;
+
+                // Mark the square if it was saved in the state
+                if (cardState[index]) {
+                    square.classList.add('marked');
+                }
+
+                // Attach the click handler
+                square.addEventListener('click', handleSquareClick);
+                
+                gridContainer.appendChild(square);
+            });
+
+            // Initial check for BINGO on load
+            if (checkWin(cardState)) {
+                messageDisplay.textContent = "BINGO! Find an organizer to claim your prize!";
+            }
+        }
+
+        // Initialize the game
+        renderBingoGrid();
+
+    </script>
+</body>
+</html>
